@@ -498,7 +498,16 @@ function exportarCSV(){
 function importar(inp){
   const f=inp.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.gastos)throw 0;if(!confirm('Substituir os dados atuais pelo backup?'))return;DB=Object.assign({gastos:[],fixos:[],pagos:{}},d);save();render();closeModal('mBackup');toast('✅ Backup importado');}catch(e){toast('⚠️ Arquivo inválido');}inp.value='';};
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.gastos)throw 0;
+    if(confirm(`ADICIONAR os ${d.gastos.length} gasto(s) do arquivo aos seus dados atuais?\n(o que já existe é mantido e nada duplica)`)){
+      let n=0;
+      d.gastos.forEach(g=>{if(!DB.gastos.some(x=>x.id===g.id)){DB.gastos.push(g);n++;}});
+      (d.fixos||[]).forEach(f=>{if(!DB.fixos.some(x=>x.id===f.id))DB.fixos.push(f);});
+      Object.entries(d.pagos||{}).forEach(([m,ids])=>{const a=DB.pagos[m]=DB.pagos[m]||[];ids.forEach(i=>{if(!a.includes(i))a.push(i);});});
+      save();render();closeModal('mBackup');toast(`✅ ${n} gasto(s) adicionado(s)`);
+    }else if(confirm('SUBSTITUIR todos os dados atuais pelo arquivo?')){
+      DB=Object.assign({gastos:[],fixos:[],pagos:{}},d);save();render();closeModal('mBackup');toast('✅ Backup importado');
+    }}catch(e){toast('⚠️ Arquivo inválido');}inp.value='';};
   r.readAsText(f);
 }
 
